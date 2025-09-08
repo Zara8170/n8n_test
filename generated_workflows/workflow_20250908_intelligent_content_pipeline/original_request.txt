@@ -1,0 +1,26 @@
+Intelligent Content Pipeline Automation Workflow Request
+
+User Requirements:
+- Trigger Configuration: Schedule (hourly), Webhook, Manual trigger
+- Data Collection: RSS feeds, Reddit API, Twitter/X API  
+- AI Analysis: Content analysis via OpenAI GPT-4, Claude API
+- Business Logic: Quality score-based conditional routing
+- Integrations: Notion, Airtable, WordPress
+- Error Handling: Retry mechanisms, data integrity, monitoring
+
+Technical Specifications:
+- Authentication: OAuth2 (Reddit, Twitter), API Keys (OpenAI, Claude, Notion, Airtable)
+- Processing Capacity: 100-500 content items per hour
+- Storage Capacity: 10,000 records daily
+- Response Time: Processing within 5 seconds per item
+
+Key Features:
+- Quality-based Routing: Premium (8+), Standard (5-7), Archive (<5)
+- Batch Processing: Handle 50-100 items at a time with rate limiting
+- Comprehensive Error Handling: Exponential backoff, dead letter queue
+- Korean Language Support: Korean content analysis and Korean node descriptions
+- Sticky Notes: Add Korean workflow description as sticky notes
+- Node Notes: All nodes should have Korean description notes with "Display Note in Flow" enabled
+
+Date: 2025-09-08
+Workflow Type: Intelligent Content Pipeline

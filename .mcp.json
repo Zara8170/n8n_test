@@ -1,0 +1,64 @@
+{
+  "mcpServers": {
+    "sequential-thinking": {
+      "command": "npx",
+      "args": ["@modelcontextprotocol/server-sequential-thinking"]
+    },
+    "context7": {
+      "command": "npx",
+      "args": ["-g", "@upstash/context7-mcp"]
+    },
+    "n8n-mcp": {
+      "command": "npx",
+      "args": ["n8n-mcp"],
+      "env": {
+        "MCP_MODE": "stdio",
+        "LOG_LEVEL": "info",
+        "DISABLE_CONSOLE_OUTPUT": "false",
+        "N8N_API_URL": "http://localhost:5678",
+        "N8N_API_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwZjZiNjY0Mi0yZjhmLTRjNDMtOGM1Mi0xY2M4ZmJhZGRkOWEiLCJpc3MiOiJuOG4iLCJhdWQiOiJwdWJsaWMtYXBpIiwiaWF0IjoxNzU3MzExNTc1LCJleHAiOjE3NTk4NDkyMDB9.HDzikidL1oaFcAqCvgy8bMZI8IpjflRXiSA6rTePhCs"
+      }
+    },
+    "filesystem": {
+      "command": "npx",
+      "args": ["@modelcontextprotocol/server-filesystem"],
+      "env": {
+        "MCP_MODE": "stdio"
+      }
+    },
+    "puppeteer": {
+      "command": "npx",
+      "args": ["puppeteer-mcp-server"]
+    },
+    "puppeteer-hisma": {
+      "command": "npx",
+      "args": ["@hisma/server-puppeteer"]
+    },
+    "figma": {
+      "command": "npx",
+      "args": ["figma-mcp"],
+      "env": {
+        "FIGMA_ACCESS_TOKEN": ""
+      }
+    },
+    "ref-tools": {
+      "command": "npx",
+      "args": ["ref-tools-mcp"]
+    },
+    "json-resume": {
+      "command": "npx",
+      "args": ["@jsonresume/mcp"]
+    },
+    "postgres": {
+      "command": "npx",
+      "args": ["enhanced-postgres-mcp-server"],
+      "env": {
+        "DATABASE_URL": ""
+      }
+    },
+    "xcodebuild": {
+      "command": "npx",
+      "args": ["xcodebuildmcp"]
+    }
+  }
+}

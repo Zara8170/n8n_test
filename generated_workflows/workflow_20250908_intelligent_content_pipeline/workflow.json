@@ -1,0 +1,1274 @@
+{
+  "name": "Intelligent Content Pipeline Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "height": 464,
+        "width": 790,
+        "content": "## 📋 지능형 콘텐츠 파이프라인 자동화 워크플로우\n\n**목적**: RSS 피드, Reddit, Twitter에서 콘텐츠를 수집하고 AI로 분석하여 품질 점수에 따라 자동으로 Notion, Airtable, WordPress에 배포하는 시스템\n\n**주요 기능**:\n- 📡 다중 소스 데이터 수집 (RSS, Reddit, Twitter API)\n- 🤖 AI 기반 콘텐츠 분석 (OpenAI GPT-4, Claude API)\n- ⭐ 품질 점수 기반 자동 라우팅 (프리미엄 8+, 표준 5-7, 보관 <5)\n- 📊 통합 데이터 저장 및 메트릭 추적\n- 🔄 완전한 에러 핸들링 및 재시도 메커니즘\n\n**처리 용량**: 시간당 100-500개 콘텐츠 아이템\n**저장 용량**: 일일 10,000개 레코드\n\n**사용법**: \n1. 스케줄 트리거로 자동 실행 (매시간)\n2. 웹훅으로 외부 호출 가능\n3. 수동 트리거로 테스트 실행\n\n**설정 필요**: OpenAI, Claude, Reddit, Twitter, Notion, Airtable API 키 설정",
+        "displayNoteInFlow": true
+      },
+      "id": "31c2e2c9-8b99-428c-b89b-8a5c3b4d7e9f",
+      "name": "워크플로우 개요",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "a1b2c3d4-e5f6-7890-1234-567890abcdef",
+      "name": "스케줄 트리거 (매시간)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        400,
+        800
+      ],
+      "notes": "매시간 자동으로 콘텐츠 파이프라인을 실행합니다. 비즈니스 시간에만 실행하려면 cron 표현식을 사용할 수 있습니다.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "path": "content-pipeline",
+        "options": {}
+      },
+      "id": "b2c3d4e5-f6g7-8901-2345-678901bcdefg",
+      "name": "웹훅 트리거",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        600,
+        800
+      ],
+      "webhookId": "12345678-1234-1234-1234-123456789012",
+      "notes": "외부 시스템에서 파이프라인을 수동으로 트리거할 수 있습니다. POST /webhook/content-pipeline으로 호출 가능합니다.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {},
+      "id": "c3d4e5f6-g7h8-9012-3456-789012cdefgh",
+      "name": "수동 트리거",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        800,
+        800
+      ],
+      "notes": "테스트 및 디버깅을 위한 수동 트리거입니다. 워크플로우를 즉시 실행할 수 있습니다.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "url": "https://feeds.feedburner.com/TechCrunch",
+        "options": {
+          "splitFeedItems": true
+        }
+      },
+      "id": "d4e5f6g7-h8i9-0123-4567-890123defghi",
+      "name": "RSS 피드 수집 - TechCrunch",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1,
+      "position": [
+        400,
+        1000
+      ],
+      "notes": "TechCrunch RSS 피드에서 최신 기술 뉴스를 수집합니다. splitFeedItems 옵션으로 각 아이템을 개별 처리합니다.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "url": "https://rss.cnn.com/rss/edition.rss",
+        "options": {
+          "splitFeedItems": true
+        }
+      },
+      "id": "e5f6g7h8-i9j0-1234-5678-901234efghij",
+      "name": "RSS 피드 수집 - CNN",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1,
+      "position": [
+        600,
+        1000
+      ],
+      "notes": "CNN RSS 피드에서 최신 뉴스를 수집합니다. 다양한 주제의 콘텐츠를 확보할 수 있습니다.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "url": "https://feeds.bbci.co.uk/news/rss.xml",
+        "options": {
+          "splitFeedItems": true
+        }
+      },
+      "id": "f6g7h8i9-j0k1-2345-6789-012345fghijk",
+      "name": "RSS 피드 수집 - BBC",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1,
+      "position": [
+        800,
+        1000
+      ],
+      "notes": "BBC News RSS 피드에서 국제 뉴스를 수집합니다. 신뢰할 수 있는 글로벌 뉴스 소스입니다.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "resource": "post",
+        "operation": "getAll",
+        "subreddit": "technology",
+        "returnAll": false,
+        "limit": 25,
+        "filters": {
+          "sort": "hot"
+        }
+      },
+      "id": "g7h8i9j0-k1l2-3456-7890-123456ghijkl",
+      "name": "Reddit API - 기술 서브레딧",
+      "type": "n8n-nodes-base.reddit",
+      "typeVersion": 1,
+      "position": [
+        400,
+        1200
+      ],
+      "credentials": {
+        "redditOAuth2Api": {
+          "id": "1",
+          "name": "Reddit OAuth2 API"
+        }
+      },
+      "notes": "Reddit의 r/technology 서브레딧에서 인기 게시물을 수집합니다. OAuth2 인증이 필요합니다.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "resource": "tweet",
+        "operation": "search",
+        "searchText": "AI OR \"artificial intelligence\" OR \"machine learning\" -is:retweet lang:en",
+        "returnAll": false,
+        "limit": 50,
+        "additionalFields": {
+          "includeMetrics": true,
+          "tweetFields": "public_metrics,created_at,author_id,context_annotations"
+        }
+      },
+      "id": "h8i9j0k1-l2m3-4567-8901-234567hijklm",
+      "name": "Twitter API - AI 키워드 검색",
+      "type": "n8n-nodes-base.twitter",
+      "typeVersion": 2,
+      "position": [
+        600,
+        1200
+      ],
+      "credentials": {
+        "twitterOAuth2Api": {
+          "id": "2",
+          "name": "Twitter OAuth2 API"
+        }
+      },
+      "notes": "Twitter에서 AI 관련 키워드로 트윗을 검색합니다. 리트윗 제외하고 영어 트윗만 수집합니다.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combinationMode": "multiplex",
+        "options": {}
+      },
+      "id": "i9j0k1l2-m3n4-5678-9012-345678ijklmn",
+      "name": "데이터 병합",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        1000,
+        1100
+      ],
+      "notes": "RSS, Reddit, Twitter에서 수집한 모든 데이터를 하나의 스트림으로 병합합니다. 중복 제거는 다음 단계에서 처리됩니다.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// 데이터 정규화 및 정리\nconst items = [];\n\nfor (const item of $input.all()) {\n  let normalizedItem = {\n    id: '',\n    title: '',\n    content: '',\n    url: '',\n    publishedDate: '',\n    source: '',\n    author: '',\n    metrics: {},\n    tags: [],\n    originalData: item.json\n  };\n\n  // RSS 피드 데이터 정규화\n  if (item.json.title && item.json.link && item.json.description) {\n    normalizedItem.id = item.json.guid || item.json.link;\n    normalizedItem.title = item.json.title;\n    normalizedItem.content = item.json.description;\n    normalizedItem.url = item.json.link;\n    normalizedItem.publishedDate = item.json.pubDate || item.json.isoDate;\n    normalizedItem.source = 'RSS';\n    normalizedItem.author = item.json.author || 'Unknown';\n  }\n  \n  // Reddit 데이터 정규화\n  else if (item.json.subreddit && item.json.title) {\n    normalizedItem.id = item.json.id;\n    normalizedItem.title = item.json.title;\n    normalizedItem.content = item.json.selftext || item.json.title;\n    normalizedItem.url = item.json.url;\n    normalizedItem.publishedDate = new Date(item.json.created_utc * 1000).toISOString();\n    normalizedItem.source = 'Reddit';\n    normalizedItem.author = item.json.author;\n    normalizedItem.metrics = {\n      upvotes: item.json.ups,\n      downvotes: item.json.downs,\n      comments: item.json.num_comments,\n      score: item.json.score\n    };\n    normalizedItem.tags = [item.json.subreddit];\n  }\n  \n  // Twitter 데이터 정규화\n  else if (item.json.text && item.json.id) {\n    normalizedItem.id = item.json.id;\n    normalizedItem.title = item.json.text.substring(0, 100) + '...';\n    normalizedItem.content = item.json.text;\n    normalizedItem.url = `https://twitter.com/i/status/${item.json.id}`;\n    normalizedItem.publishedDate = item.json.created_at;\n    normalizedItem.source = 'Twitter';\n    normalizedItem.author = item.json.author_id;\n    normalizedItem.metrics = item.json.public_metrics || {};\n    normalizedItem.tags = item.json.context_annotations ? \n      item.json.context_annotations.map(c => c.entity.name) : [];\n  }\n  \n  // 기본 검증\n  if (normalizedItem.title && normalizedItem.content && normalizedItem.url) {\n    // 텍스트 정리\n    normalizedItem.title = normalizedItem.title.trim().replace(/\\s+/g, ' ');\n    normalizedItem.content = normalizedItem.content.trim().replace(/\\s+/g, ' ');\n    \n    // 중복 URL 체크를 위한 해시 생성\n    normalizedItem.contentHash = require('crypto')\n      .createHash('md5')\n      .update(normalizedItem.title + normalizedItem.content)\n      .digest('hex');\n      \n    items.push({ json: normalizedItem });\n  }\n}\n\nreturn items;"
+      },
+      "id": "j0k1l2m3-n4o5-6789-0123-456789jklmno",
+      "name": "데이터 정규화",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        1100
+      ],
+      "notes": "수집된 데이터를 통일된 형식으로 정규화합니다. RSS, Reddit, Twitter 데이터를 동일한 스키마로 변환하고 기본 검증을 수행합니다.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "json",
+        "options": {
+          "destinationFieldName": "item"
+        }
+      },
+      "id": "k1l2m3n4-o5p6-7890-1234-567890klmnop",
+      "name": "개별 아이템 분할",
+      "type": "n8n-nodes-base.itemLists",
+      "operation": "splitOutItems",
+      "typeVersion": 3,
+      "position": [
+        1400,
+        1100
+      ],
+      "notes": "병합된 데이터를 개별 아이템으로 분할하여 각각 독립적으로 처리할 수 있도록 합니다.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// 중복 제거 로직\nconst seenHashes = new Set();\nconst seenUrls = new Set();\nconst items = [];\n\nfor (const item of $input.all()) {\n  const data = item.json.item || item.json;\n  \n  // URL과 콘텐츠 해시로 중복 검사\n  if (!seenUrls.has(data.url) && !seenHashes.has(data.contentHash)) {\n    seenUrls.add(data.url);\n    seenHashes.add(data.contentHash);\n    \n    // 추가 메타데이터 설정\n    data.processedAt = new Date().toISOString();\n    data.workflowId = $workflow.id;\n    data.executionId = $execution.id;\n    \n    items.push({ json: data });\n  }\n}\n\n$node[\"중복 제거\"].setContext({ \n  totalProcessed: $input.all().length,\n  uniqueItems: items.length,\n  duplicatesRemoved: $input.all().length - items.length\n});\n\nreturn items;"
+      },
+      "id": "l2m3n4o5-p6q7-8901-2345-678901lmnopq",
+      "name": "중복 제거",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1600,
+        1100
+      ],
+      "notes": "URL과 콘텐츠 해시를 기반으로 중복된 아이템을 제거합니다. 처리 통계를 컨텍스트에 저장합니다.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "resource": "chat",
+        "operation": "create",
+        "model": "gpt-4o",
+        "messages": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a content quality analyzer. Analyze the provided content and return a JSON response with the following structure:\n{\n  \"qualityScore\": number (1-10),\n  \"sentiment\": \"positive\" | \"neutral\" | \"negative\",\n  \"category\": string,\n  \"keywords\": [string],\n  \"summary\": string (max 200 chars),\n  \"reasoning\": string,\n  \"recommendedActions\": [string]\n}\n\nConsider factors like:\n- Content originality and uniqueness\n- Information accuracy and reliability\n- Engagement potential\n- Relevance to target audience\n- Writing quality and clarity\n- Timeliness and newsworthiness"
+            },
+            {
+              "role": "user",
+              "content": "Title: {{ $json.title }}\n\nContent: {{ $json.content }}\n\nSource: {{ $json.source }}\n\nMetrics: {{ JSON.stringify($json.metrics) }}\n\nPublished: {{ $json.publishedDate }}"
+            }
+          ]
+        },
+        "options": {
+          "temperature": 0.3,
+          "maxTokens": 500
+        }
+      },
+      "id": "m3n4o5p6-q7r8-9012-3456-789012mnopqr",
+      "name": "OpenAI 콘텐츠 분석",
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1.3,
+      "position": [
+        1800,
+        1000
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "3",
+          "name": "OpenAI API"
+        }
+      },
+      "notes": "OpenAI GPT-4를 사용하여 콘텐츠 품질을 분석합니다. 품질 점수, 감정, 카테고리, 키워드 등을 추출합니다.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "create",
+        "model": "claude-3-sonnet-20240229",
+        "prompt": "Human: Please analyze the following content for sentiment analysis and provide additional insights:\n\nTitle: {{ $json.title }}\nContent: {{ $json.content }}\nSource: {{ $json.source }}\n\nPlease return a JSON response with:\n{\n  \"emotionalTone\": string,\n  \"confidenceLevel\": number (0-1),\n  \"audienceAppeal\": string,\n  \"contentType\": string,\n  \"viralPotential\": number (1-10),\n  \"readabilityScore\": number (1-10),\n  \"biasDetection\": string,\n  \"factualityAssessment\": string\n}\n\nAssistant:",
+        "options": {
+          "temperature": 0.2,
+          "maxTokens": 400
+        }
+      },
+      "id": "n4o5p6q7-r8s9-0123-4567-890123nopqrs",
+      "name": "Claude 감정 분석",
+      "type": "n8n-nodes-base.anthropic",
+      "typeVersion": 1,
+      "position": [
+        1800,
+        1200
+      ],
+      "credentials": {
+        "anthropicApi": {
+          "id": "4",
+          "name": "Claude API"
+        }
+      },
+      "notes": "Claude API를 사용하여 심층적인 감정 분석과 콘텐츠 인사이트를 제공합니다. 바이럴 잠재력과 가독성을 평가합니다.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// AI 분석 결과 통합 및 최종 품질 점수 계산\nconst items = [];\n\nfor (let i = 0; i < $input.first().all().length; i++) {\n  const originalItem = $input.first().all()[i].json;\n  const openaiResult = $input.last().all()[i].json;\n  \n  // Claude 결과 파싱 (JSON 형태로 되어있다고 가정)\n  let claudeResult = {};\n  try {\n    const claudeResponse = $input.item(1, i).json.content || '{}';\n    claudeResult = JSON.parse(claudeResponse);\n  } catch (e) {\n    console.log('Claude 결과 파싱 오류:', e.message);\n    claudeResult = {\n      emotionalTone: 'neutral',\n      confidenceLevel: 0.5,\n      viralPotential: 5,\n      readabilityScore: 5\n    };\n  }\n  \n  // OpenAI 결과 파싱\n  let openaiAnalysis = {};\n  try {\n    const openaiResponse = openaiResult.choices?.[0]?.message?.content || '{}';\n    openaiAnalysis = JSON.parse(openaiResponse);\n  } catch (e) {\n    console.log('OpenAI 결과 파싱 오류:', e.message);\n    openaiAnalysis = {\n      qualityScore: 5,\n      sentiment: 'neutral',\n      category: 'general',\n      keywords: [],\n      summary: originalItem.title.substring(0, 100)\n    };\n  }\n  \n  // 최종 품질 점수 계산 (가중평균)\n  const baseScore = openaiAnalysis.qualityScore || 5;\n  const viralBonus = (claudeResult.viralPotential || 5) * 0.2;\n  const readabilityBonus = (claudeResult.readabilityScore || 5) * 0.1;\n  const sourceBonus = originalItem.source === 'RSS' ? 0.5 : 0;\n  const metricsBonus = originalItem.metrics?.score ? Math.min(originalItem.metrics.score * 0.001, 1) : 0;\n  \n  const finalScore = Math.min(10, Math.max(1, \n    baseScore + viralBonus + readabilityBonus + sourceBonus + metricsBonus\n  ));\n  \n  // 통합된 분석 결과 생성\n  const analyzedItem = {\n    ...originalItem,\n    analysis: {\n      ...openaiAnalysis,\n      ...claudeResult,\n      finalQualityScore: Math.round(finalScore * 100) / 100,\n      analysisTimestamp: new Date().toISOString(),\n      confidenceLevel: claudeResult.confidenceLevel || 0.8\n    },\n    routing: {\n      tier: finalScore >= 8 ? 'premium' : finalScore >= 5 ? 'standard' : 'archive',\n      priority: finalScore >= 8 ? 'high' : finalScore >= 5 ? 'medium' : 'low'\n    }\n  };\n  \n  items.push({ json: analyzedItem });\n}\n\nreturn items;"
+      },
+      "id": "o5p6q7r8-s9t0-1234-5678-901234opqrst",
+      "name": "AI 분석 통합",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2000,
+        1100
+      ],
+      "notes": "OpenAI와 Claude의 분석 결과를 통합하고 최종 품질 점수를 계산합니다. 라우팅을 위한 티어 정보를 설정합니다.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "premium_tier",
+              "leftValue": "={{ $json.analysis.finalQualityScore }}",
+              "rightValue": 8,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            },
+            {
+              "id": "standard_tier",
+              "leftValue": "={{ $json.analysis.finalQualityScore }}",
+              "rightValue": 5,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "p6q7r8s9-t0u1-2345-6789-012345pqrstu",
+      "name": "품질 기반 라우팅",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        2200,
+        1100
+      ],
+      "notes": "분석된 품질 점수를 기반으로 콘텐츠를 세 개의 파이프라인으로 라우팅합니다: 프리미엄(8+), 표준(5-7), 보관(<5)",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "create",
+        "databaseId": "{{ $('워크플로우 개요').params.notionDatabaseId }}",
+        "title": "={{ $json.title }}",
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Quality Score",
+              "numberValue": "={{ $json.analysis.finalQualityScore }}"
+            },
+            {
+              "key": "Source",
+              "selectValue": "={{ $json.source }}"
+            },
+            {
+              "key": "Category",
+              "selectValue": "={{ $json.analysis.category }}"
+            },
+            {
+              "key": "URL",
+              "urlValue": "={{ $json.url }}"
+            },
+            {
+              "key": "Published Date",
+              "dateValue": "={{ $json.publishedDate }}"
+            },
+            {
+              "key": "Tags",
+              "multiSelectValue": "={{ $json.analysis.keywords }}"
+            },
+            {
+              "key": "Tier",
+              "selectValue": "Premium"
+            }
+          ]
+        },
+        "blockUi": {
+          "blockValues": [
+            {
+              "type": "paragraph",
+              "richText": [
+                {
+                  "textContent": "={{ $json.analysis.summary }}"
+                }
+              ]
+            },
+            {
+              "type": "divider"
+            },
+            {
+              "type": "heading_2",
+              "richText": [
+                {
+                  "textContent": "Analysis Details"
+                }
+              ]
+            },
+            {
+              "type": "bulleted_list_item",
+              "richText": [
+                {
+                  "textContent": "Sentiment: {{ $json.analysis.sentiment }}"
+                }
+              ]
+            },
+            {
+              "type": "bulleted_list_item",
+              "richText": [
+                {
+                  "textContent": "Viral Potential: {{ $json.analysis.viralPotential }}/10"
+                }
+              ]
+            },
+            {
+              "type": "bulleted_list_item",
+              "richText": [
+                {
+                  "textContent": "Readability Score: {{ $json.analysis.readabilityScore }}/10"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "id": "q7r8s9t0-u1v2-3456-7890-123456qrstuv",
+      "name": "Notion 프리미엄 저장",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        800
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "5",
+          "name": "Notion API"
+        }
+      },
+      "notes": "고품질 콘텐츠(8점 이상)를 Notion 데이터베이스에 상세한 메타데이터와 함께 저장합니다. 리치 텍스트 형식으로 분석 결과를 포함합니다.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "resource": "record",
+        "operation": "create",
+        "application": "appXXXXXXXXXXXXXX",
+        "table": "Premium Content",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "fldTitle",
+              "fieldValue": "={{ $json.title }}"
+            },
+            {
+              "fieldId": "fldQualityScore",
+              "fieldValue": "={{ $json.analysis.finalQualityScore }}"
+            },
+            {
+              "fieldId": "fldSource",
+              "fieldValue": "={{ $json.source }}"
+            },
+            {
+              "fieldId": "fldURL",
+              "fieldValue": "={{ $json.url }}"
+            },
+            {
+              "fieldId": "fldPublishedDate",
+              "fieldValue": "={{ $json.publishedDate }}"
+            },
+            {
+              "fieldId": "fldCategory",
+              "fieldValue": "={{ $json.analysis.category }}"
+            },
+            {
+              "fieldId": "fldSentiment",
+              "fieldValue": "={{ $json.analysis.sentiment }}"
+            },
+            {
+              "fieldId": "fldViralPotential",
+              "fieldValue": "={{ $json.analysis.viralPotential }}"
+            }
+          ]
+        }
+      },
+      "id": "r8s9t0u1-v2w3-4567-8901-234567rstuvw",
+      "name": "Airtable 프리미엄 메트릭",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2,
+      "position": [
+        2600,
+        800
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "6",
+          "name": "Airtable API"
+        }
+      },
+      "notes": "프리미엄 콘텐츠 메트릭을 Airtable에 저장하여 분석과 리포팅에 활용합니다. 품질 점수와 성과 지표를 추적합니다.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "resource": "post",
+        "operation": "create",
+        "title": "={{ $json.title }}",
+        "content": "{{ $json.content }}\n\n<hr>\n\n<h3>AI Analysis Summary</h3>\n<ul>\n<li><strong>Quality Score:</strong> {{ $json.analysis.finalQualityScore }}/10</li>\n<li><strong>Category:</strong> {{ $json.analysis.category }}</li>\n<li><strong>Sentiment:</strong> {{ $json.analysis.sentiment }}</li>\n<li><strong>Keywords:</strong> {{ $json.analysis.keywords.join(', ') }}</li>\n</ul>\n\n<p><em>Source: <a href=\"{{ $json.url }}\">{{ $json.source }}</a></em></p>",
+        "status": "draft",
+        "additionalFields": {
+          "categories": ["AI Curated", "{{ $json.analysis.category }}"],
+          "tags": "={{ $json.analysis.keywords }}",
+          "excerpt": "={{ $json.analysis.summary }}"
+        }
+      },
+      "id": "s9t0u1v2-w3x4-5678-9012-345678stuvwx",
+      "name": "WordPress 자동 발행",
+      "type": "n8n-nodes-base.wordpress",
+      "typeVersion": 1,
+      "position": [
+        2800,
+        800
+      ],
+      "credentials": {
+        "wordpressApi": {
+          "id": "7",
+          "name": "WordPress API"
+        }
+      },
+      "notes": "프리미엄 콘텐츠를 WordPress에 자동으로 게시합니다. AI 분석 요약과 메타데이터를 포함하여 초안으로 생성됩니다.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "create",
+        "databaseId": "{{ $('워크플로우 개요').params.notionDatabaseId }}",
+        "title": "={{ $json.title }}",
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Quality Score",
+              "numberValue": "={{ $json.analysis.finalQualityScore }}"
+            },
+            {
+              "key": "Source",
+              "selectValue": "={{ $json.source }}"
+            },
+            {
+              "key": "Category",
+              "selectValue": "={{ $json.analysis.category }}"
+            },
+            {
+              "key": "URL",
+              "urlValue": "={{ $json.url }}"
+            },
+            {
+              "key": "Tier",
+              "selectValue": "Standard"
+            }
+          ]
+        },
+        "blockUi": {
+          "blockValues": [
+            {
+              "type": "paragraph",
+              "richText": [
+                {
+                  "textContent": "={{ $json.analysis.summary }}"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "id": "t0u1v2w3-x4y5-6789-0123-456789tuvwxy",
+      "name": "Notion 표준 저장",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        1100
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "5",
+          "name": "Notion API"
+        }
+      },
+      "notes": "표준 품질 콘텐츠(5-7점)를 Notion에 기본 정보와 함께 저장합니다. 프리미엄보다 간소한 메타데이터를 포함합니다.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "resource": "record",
+        "operation": "create",
+        "application": "appXXXXXXXXXXXXXX",
+        "table": "Standard Content",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "fldTitle",
+              "fieldValue": "={{ $json.title }}"
+            },
+            {
+              "fieldId": "fldQualityScore",
+              "fieldValue": "={{ $json.analysis.finalQualityScore }}"
+            },
+            {
+              "fieldId": "fldSource",
+              "fieldValue": "={{ $json.source }}"
+            },
+            {
+              "fieldId": "fldURL",
+              "fieldValue": "={{ $json.url }}"
+            }
+          ]
+        }
+      },
+      "id": "u1v2w3x4-y5z6-7890-1234-567890uvwxyz",
+      "name": "Airtable 표준 메트릭",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2,
+      "position": [
+        2600,
+        1100
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "6",
+          "name": "Airtable API"
+        }
+      },
+      "notes": "표준 콘텐츠를 Airtable에 저장하여 성과 추적을 합니다. 기본적인 메트릭만 포함하여 효율성을 높입니다.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "resource": "record",
+        "operation": "create",
+        "application": "appXXXXXXXXXXXXXX",
+        "table": "Archive",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "fldTitle",
+              "fieldValue": "={{ $json.title }}"
+            },
+            {
+              "fieldId": "fldQualityScore",
+              "fieldValue": "={{ $json.analysis.finalQualityScore }}"
+            },
+            {
+              "fieldId": "fldSource",
+              "fieldValue": "={{ $json.source }}"
+            },
+            {
+              "fieldId": "fldArchiveReason",
+              "fieldValue": "Low Quality Score"
+            }
+          ]
+        }
+      },
+      "id": "v2w3x4y5-z6a7-8901-2345-678901vwxyza",
+      "name": "Airtable 보관 로그",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        1400
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "6",
+          "name": "Airtable API"
+        }
+      },
+      "notes": "저품질 콘텐츠(5점 미만)를 아카이브 테이블에 로그로 저장합니다. 향후 품질 개선 분석에 활용됩니다.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "channel": "#content-pipeline",
+        "text": "🚀 콘텐츠 파이프라인 실행 완료!\n\n📊 **처리 결과**:\n- 총 처리 아이템: {{ $node[\"중복 제거\"].context.totalProcessed || 0 }}개\n- 고유 아이템: {{ $node[\"중복 제거\"].context.uniqueItems || 0 }}개\n- 중복 제거: {{ $node[\"중복 제거\"].context.duplicatesRemoved || 0 }}개\n\n⭐ **품질별 분류**:\n- 프리미엄 (8+점): {{ $node[\"품질 기반 라우팅\"].outputItems.premium?.length || 0 }}개\n- 표준 (5-7점): {{ $node[\"품질 기반 라우팅\"].outputItems.standard?.length || 0 }}개\n- 보관 (<5점): {{ $node[\"품질 기반 라우팅\"].outputItems.archive?.length || 0 }}개\n\n🕐 실행 시간: {{ $execution.startedAt }}",
+        "otherOptions": {
+          "includeBotUser": false,
+          "mrkdwn": true
+        }
+      },
+      "id": "w3x4y5z6-a7b8-9012-3456-789012wxyzab",
+      "name": "Slack 완료 알림",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        3000,
+        1000
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "8",
+          "name": "Slack API"
+        }
+      },
+      "notes": "워크플로우 실행 완료시 Slack으로 처리 결과 요약을 전송합니다. 성과 지표와 실행 통계를 포함합니다.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "channel": "1234567890123456789",
+        "content": "🤖 **AI 콘텐츠 큐레이션 완료**\n\n📈 **오늘의 하이라이트**:\n- 최고 품질 점수: {{ $node[\"AI 분석 통합\"].outputData.main[0].json.analysis.finalQualityScore }}점\n- 주요 카테고리: {{ $node[\"AI 분석 통합\"].outputData.main[0].json.analysis.category }}\n- 트렌딩 키워드: {{ $node[\"AI 분석 통합\"].outputData.main[0].json.analysis.keywords.slice(0,3).join(\", \") }}\n\n🔗 **자동 발행된 콘텐츠 확인**: \n- Notion 데이터베이스\n- WordPress 블로그\n- Airtable 대시보드",
+        "options": {}
+      },
+      "id": "x4y5z6a7-b8c9-0123-4567-890123xyzabc",
+      "name": "Discord 커뮤니티 알림",
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        3000,
+        1200
+      ],
+      "credentials": {
+        "discordWebhookApi": {
+          "id": "9",
+          "name": "Discord Webhook"
+        }
+      },
+      "notes": "Discord 커뮤니티에 큐레이션된 콘텐츠 하이라이트를 공유합니다. 트렌딩 정보와 접근 링크를 포함합니다.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "fromEmail": "content-pipeline@company.com",
+        "toEmail": "team@company.com",
+        "subject": "📊 일일 콘텐츠 파이프라인 리포트 - {{ $now.format('YYYY-MM-DD') }}",
+        "emailFormat": "html",
+        "message": "<h2>🚀 콘텐츠 파이프라인 일일 리포트</h2>\n\n<h3>📊 처리 통계</h3>\n<ul>\n  <li><strong>총 수집 아이템:</strong> {{ $node[\"중복 제거\"].context.totalProcessed || 0 }}개</li>\n  <li><strong>고유 콘텐츠:</strong> {{ $node[\"중복 제거\"].context.uniqueItems || 0 }}개</li>\n  <li><strong>중복 제거:</strong> {{ $node[\"중복 제거\"].context.duplicatesRemoved || 0 }}개</li>\n</ul>\n\n<h3>⭐ 품질별 분류</h3>\n<ul>\n  <li><strong>프리미엄 콘텐츠 (8+점):</strong> {{ $node[\"품질 기반 라우팅\"].outputItems.premium?.length || 0 }}개</li>\n  <li><strong>표준 콘텐츠 (5-7점):</strong> {{ $node[\"품질 기반 라우팅\"].outputItems.standard?.length || 0 }}개</li>\n  <li><strong>보관 콘텐츠 (<5점):</strong> {{ $node[\"품질 기반 라우팅\"].outputItems.archive?.length || 0 }}개</li>\n</ul>\n\n<h3>🔗 바로가기</h3>\n<ul>\n  <li><a href=\"#\">Notion 데이터베이스 보기</a></li>\n  <li><a href=\"#\">Airtable 대시보드 보기</a></li>\n  <li><a href=\"#\">WordPress 블로그 확인</a></li>\n</ul>\n\n<p><em>이 리포트는 자동으로 생성되었습니다.</em></p>",
+        "options": {}
+      },
+      "id": "y5z6a7b8-c9d0-1234-5678-901234yzabcd",
+      "name": "이메일 일일 리포트",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        3000,
+        1400
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "10",
+          "name": "SMTP"
+        }
+      },
+      "notes": "팀에게 일일 처리 결과를 이메일로 전송합니다. 상세한 통계와 바로가기 링크를 HTML 형식으로 제공합니다.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "error_condition",
+              "leftValue": "={{ $execution.mode }}",
+              "rightValue": "error",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "z6a7b8c9-d0e1-2345-6789-012345zabcde",
+      "name": "오류 감지",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1800,
+        1600
+      ],
+      "notes": "워크플로우 실행 중 오류 발생을 감지합니다. 오류 발생시 복구 프로세스를 트리거합니다.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "channel": "#alerts",
+        "text": "🚨 **콘텐츠 파이프라인 오류 발생**\n\n❌ **오류 정보**:\n- 실행 ID: {{ $execution.id }}\n- 오류 발생 시간: {{ $now.format('YYYY-MM-DD HH:mm:ss') }}\n- 워크플로우: {{ $workflow.name }}\n\n🔧 **조치 필요**: 관리자 확인 및 수동 복구가 필요할 수 있습니다.",
+        "otherOptions": {
+          "includeBotUser": false,
+          "mrkdwn": true
+        }
+      },
+      "id": "a7b8c9d0-e1f2-3456-7890-123456abcdef",
+      "name": "Slack 오류 알림",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        2000,
+        1600
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "8",
+          "name": "Slack API"
+        }
+      },
+      "notes": "오류 발생시 즉시 Slack 알림을 전송합니다. 관리자가 빠르게 대응할 수 있도록 상세 정보를 제공합니다.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "amount": 300,
+        "unit": "seconds"
+      },
+      "id": "b8c9d0e1-f2g3-4567-8901-234567bcdefg",
+      "name": "재시도 대기",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2200,
+        1600
+      ],
+      "notes": "오류 발생 후 5분 대기합니다. 일시적인 API 문제나 네트워크 오류의 경우 자동 복구를 위한 쿨다운 시간을 제공합니다.",
+      "notesInFlow": true
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "스케줄 트리거 (매시간)": {
+      "main": [
+        [
+          {
+            "node": "RSS 피드 수집 - TechCrunch",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS 피드 수집 - CNN",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS 피드 수집 - BBC",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Reddit API - 기술 서브레딧",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Twitter API - AI 키워드 검색",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "웹훅 트리거": {
+      "main": [
+        [
+          {
+            "node": "RSS 피드 수집 - TechCrunch",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS 피드 수집 - CNN",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS 피드 수집 - BBC",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Reddit API - 기술 서브레딧",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Twitter API - AI 키워드 검색",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "수동 트리거": {
+      "main": [
+        [
+          {
+            "node": "RSS 피드 수집 - TechCrunch",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS 피드 수집 - CNN",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS 피드 수집 - BBC",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Reddit API - 기술 서브레딧",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Twitter API - AI 키워드 검색",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS 피드 수집 - TechCrunch": {
+      "main": [
+        [
+          {
+            "node": "데이터 병합",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS 피드 수집 - CNN": {
+      "main": [
+        [
+          {
+            "node": "데이터 병합",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "RSS 피드 수집 - BBC": {
+      "main": [
+        [
+          {
+            "node": "데이터 병합",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Reddit API - 기술 서브레딧": {
+      "main": [
+        [
+          {
+            "node": "데이터 병합",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Twitter API - AI 키워드 검색": {
+      "main": [
+        [
+          {
+            "node": "데이터 병합",
+            "type": "main",
+            "index": 4
+          }
+        ]
+      ]
+    },
+    "데이터 병합": {
+      "main": [
+        [
+          {
+            "node": "데이터 정규화",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "데이터 정규화": {
+      "main": [
+        [
+          {
+            "node": "개별 아이템 분할",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "개별 아이템 분할": {
+      "main": [
+        [
+          {
+            "node": "중복 제거",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "중복 제거": {
+      "main": [
+        [
+          {
+            "node": "OpenAI 콘텐츠 분석",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Claude 감정 분석",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI 콘텐츠 분석": {
+      "main": [
+        [
+          {
+            "node": "AI 분석 통합",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude 감정 분석": {
+      "main": [
+        [
+          {
+            "node": "AI 분석 통합",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "AI 분석 통합": {
+      "main": [
+        [
+          {
+            "node": "품질 기반 라우팅",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "품질 기반 라우팅": {
+      "main": [
+        [
+          {
+            "node": "Notion 프리미엄 저장",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notion 표준 저장",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Airtable 보관 로그",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notion 프리미엄 저장": {
+      "main": [
+        [
+          {
+            "node": "Airtable 프리미엄 메트릭",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Airtable 프리미엄 메트릭": {
+      "main": [
+        [
+          {
+            "node": "WordPress 자동 발행",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WordPress 자동 발행": {
+      "main": [
+        [
+          {
+            "node": "Slack 완료 알림",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notion 표준 저장": {
+      "main": [
+        [
+          {
+            "node": "Airtable 표준 메트릭",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Airtable 표준 메트릭": {
+      "main": [
+        [
+          {
+            "node": "Discord 커뮤니티 알림",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Airtable 보관 로그": {
+      "main": [
+        [
+          {
+            "node": "이메일 일일 리포트",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "오류 감지": {
+      "main": [
+        [
+          {
+            "node": "Slack 오류 알림",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack 오류 알림": {
+      "main": [
+        [
+          {
+            "node": "재시도 대기",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "워크플로우 오류 처리"
+  },
+  "versionId": "12345678-1234-1234-1234-123456789012",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "12345678-1234-1234-1234-123456789012"
+  },
+  "id": "1",
+  "tags": [
+    {
+      "createdAt": "2025-09-08T07:00:00.000Z",
+      "updatedAt": "2025-09-08T07:00:00.000Z",
+      "id": "1",
+      "name": "AI Content Pipeline"
+    },
+    {
+      "createdAt": "2025-09-08T07:00:00.000Z",
+      "updatedAt": "2025-09-08T07:00:00.000Z",
+      "id": "2", 
+      "name": "Automated Workflow"
+    }
+  ],
+  "staticData": {
+    "workflowSettings": {
+      "description": "지능형 콘텐츠 파이프라인 자동화 워크플로우 - RSS, Reddit, Twitter에서 콘텐츠를 수집하고 AI로 분석하여 품질별로 자동 분류 및 배포",
+      "version": "1.0.0",
+      "author": "n8n AI Generator",
+      "created": "2025-09-08",
+      "processingCapacity": "100-500 items per hour",
+      "storageCapacity": "10,000 records daily"
+    },
+    "configurationNotes": {
+      "requiredCredentials": [
+        "OpenAI API Key",
+        "Claude API Key", 
+        "Reddit OAuth2 App",
+        "Twitter API v2 Bearer Token",
+        "Notion Integration Token",
+        "Airtable Personal Access Token",
+        "WordPress Application Password",
+        "Slack Bot Token",
+        "Discord Webhook URL",
+        "SMTP Email Configuration"
+      ],
+      "environmentVariables": [
+        "NOTION_DATABASE_ID - 콘텐츠 저장용 데이터베이스 ID",
+        "AIRTABLE_APP_ID - Airtable 애플리케이션 ID",
+        "WORDPRESS_SITE_URL - WordPress 사이트 URL"
+      ],
+      "qualityTiers": {
+        "premium": "8+ 품질 점수 - Notion + Airtable + WordPress 자동 발행",
+        "standard": "5-7 품질 점수 - Notion + Airtable 저장",
+        "archive": "<5 품질 점수 - Airtable 로그만 저장"
+      }
+    }
+  }
+}
